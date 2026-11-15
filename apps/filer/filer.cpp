@@ -19,7 +19,7 @@ constexpr uint32_t kBg = 0xffffff, kBar = 0xd8dce4, kText = 0x000000,
                    kSelBg = 0x3366cc, kSelText = 0xffffff, kGray = 0x707070,
                    kBtn = 0xf2f4f8, kBtnEdge = 0x8890a0, kDim = 0xb0b4bc;
 
-struct Entry { char name[16]; bool is_dir; unsigned size; };
+struct Entry { char name[16]; bool is_dir; unsigned size; unsigned short date, time; };
 struct Button { int x, y, w, h; const char* label; int id; };
 enum { kUp = 1, kHome, kNew, kRename, kTrash, kRestore, kEmpty, kDelete, kRoot };
 
@@ -100,6 +100,8 @@ void Refresh() {
     entries[count].name[15] = '\0';
     entries[count].is_dir = info.is_dir;
     entries[count].size = info.size;
+    entries[count].date = info.date;
+    entries[count].time = info.time;
     ++count;
   }
   // フォルダ → ファイルの順、名前順(挿入ソート)
@@ -171,6 +173,17 @@ void Draw() {
     if (s) Fill(kListX, y, kListW, kRowH, kSelBg);
     if (have_icons) SyscallWinBlit(layer | kNoRedraw, kListX + 4, y + 3, 16, 16, IconFor(entries[idx]));
     Text(kListX + 28, y + 3, s ? kSelText : kText, entries[idx].name);
+    {
+      char when[24];
+      if (entries[idx].date == 0) {
+        snprintf(when, sizeof(when), "----");
+      } else {
+        const unsigned d = entries[idx].date, t = entries[idx].time;
+        snprintf(when, sizeof(when), "%04u-%02u-%02u %02u:%02u", 1980 + (d >> 9), (d >> 5) & 15,
+                 d & 31, t >> 11, (t >> 5) & 63);
+      }
+      Text(kListX + 168, y + 3, s ? kSelText : kGray, when);
+    }
     if (!entries[idx].is_dir) {
       char sz[24];
       if (entries[idx].size >= 1024) snprintf(sz, sizeof(sz), "%u KB", (entries[idx].size + 1023) / 1024);

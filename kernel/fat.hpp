@@ -223,4 +223,14 @@ Error MoveEntry(const char* src, const char* dst);
 /** @brief 8.3 形式で表せる名前か。 */
 bool IsValidShortName(const char* name);
 
+/** @brief 現在の日付・時刻(UEFI の時計)を FAT の形式で返す。取得できないときは 0。
+ *  UEFI の呼び出しを減らすため、結果は約1秒間キャッシュする。 */
+void GetFatTimestamp(uint16_t* date, uint16_t* time, uint8_t* tenth);
+
+/** @brief 作成・更新・アクセス日時を現在時刻にする(新規作成時用)。 */
+void StampCreated(DirectoryEntry& e);
+
+/** @brief 更新・アクセス日時を現在時刻にする(書き込み時用)。 */
+void StampModified(DirectoryEntry& e);
+
 } // namespace fat

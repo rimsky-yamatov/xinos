@@ -161,6 +161,8 @@ bool ReadDir(const char* path, int index, DirInfo* out) {
         memcpy(out->name, name, sizeof(out->name));
         out->is_dir = dir[i].attr == fat::Attribute::kDirectory;
         out->size = dir[i].file_size;
+        out->date = dir[i].write_date;
+        out->time = dir[i].write_time;
         return true;
       }
     }

@@ -51,6 +51,8 @@ struct DirInfo {
   unsigned char is_dir;
   unsigned char pad[3];
   unsigned int size;
+  unsigned short date;  /* 更新日(FAT形式: (年-1980)<<9 | 月<<5 | 日。0 は不明) */
+  unsigned short time;  /* 更新時刻(FAT形式: 時<<11 | 分<<5 | 秒/2) */
 };
 /* path の index 番目の項目を取得。成功で value=1、終端で error=ENOENT */
 struct SyscallResult SyscallReadDir(const char* path, int index, struct DirInfo* out);

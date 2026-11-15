@@ -18,6 +18,8 @@ struct DirInfo {
   uint8_t is_dir;
   uint8_t pad[3];
   uint32_t size;
+  uint16_t date;     // 更新日(FAT形式。0なら不明)
+  uint16_t time;     // 更新時刻(FAT形式)
 };
 
 /** @brief path の index 番目の項目を取得する。なければ false。 */

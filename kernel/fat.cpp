@@ -1,4 +1,6 @@
 #include "fat.hpp"
+#include "timer.hpp"
+#include "uefi.hpp"
 
 #include <algorithm>
 #include <cstring>
@@ -30,6 +32,8 @@ NextPathElement(const char* path, char* path_elem) {
 }
 
 } // namespace
+
+extern TimerManager* timer_manager;
 
 namespace fat {
 
@@ -273,6 +277,7 @@ WithError<DirectoryEntry*> CreateFile(const char* path) {
   memset(dir, 0, sizeof(*dir));  // 削除済みエントリの残骸を消す
   fat::SetFileName(*dir, filename);
   dir->file_size = 0;
+  fat::StampCreated(*dir);
   return { dir, MAKE_ERROR(Error::kSuccess) };
 }
 
@@ -360,6 +365,7 @@ size_t FileDescriptor::Write(const void* buf, size_t len) {
 
   wr_off_ += total;
   fat_entry_.file_size = wr_off_;
+  StampModified(fat_entry_);
   return total;
 }
 
@@ -477,11 +483,13 @@ WithError<DirectoryEntry*> CreateDirectory(const char* path) {
   block[0].name[0] = '.';
   block[0].attr = Attribute::kDirectory;
   SetFirstCluster(block[0], cluster);
+  StampCreated(block[0]);
   memset(block[1].name, ' ', 11);
   block[1].name[0] = '.';
   block[1].name[1] = '.';
   block[1].attr = Attribute::kDirectory;
   SetFirstCluster(block[1], parent == boot_volume_image->root_cluster ? 0 : parent);
+  StampCreated(block[1]);
 
   auto entry = AllocateEntry(parent);
   if (entry == nullptr) {
@@ -493,6 +501,7 @@ WithError<DirectoryEntry*> CreateDirectory(const char* path) {
   entry->attr = Attribute::kDirectory;
   SetFirstCluster(*entry, cluster);
   entry->file_size = 0;
+  StampCreated(*entry);
   return { entry, MAKE_ERROR(Error::kSuccess) };
 }
 
@@ -542,6 +551,51 @@ Error MoveEntry(const char* src, const char* dst) {
     SetFirstCluster(block[1], parent == boot_volume_image->root_cluster ? 0 : parent);
   }
   return MAKE_ERROR(Error::kSuccess);
+}
+
+
+namespace {
+uint16_t cached_date = 0, cached_time = 0;
+uint8_t cached_tenth = 0;
+unsigned long cached_tick = 0;
+bool has_cache = false;
+}
+
+void GetFatTimestamp(uint16_t* date, uint16_t* time, uint8_t* tenth) {
+  const unsigned long now = timer_manager ? timer_manager->CurrentTick() : 0;
+  if (!has_cache || !timer_manager || now - cached_tick >= kTimerFreq) {
+    uint16_t d = 0, t = 0;
+    uint8_t ten = 0;
+    EFI_TIME et;
+    if (uefi_rt && !EFI_ERROR(uefi_rt->GetTime(&et, nullptr)) && et.Year >= 1980) {
+      const unsigned year = et.Year > 2107 ? 2107 : et.Year;
+      d = static_cast<uint16_t>(((year - 1980) << 9) | (et.Month << 5) | et.Day);
+      t = static_cast<uint16_t>((et.Hour << 11) | (et.Minute << 5) | (et.Second / 2));
+      ten = static_cast<uint8_t>((et.Second % 2) * 100);
+    }
+    cached_date = d; cached_time = t; cached_tenth = ten;
+    cached_tick = now;
+    has_cache = true;
+  }
+  *date = cached_date;
+  *time = cached_time;
+  if (tenth) *tenth = cached_tenth;
+}
+
+void StampCreated(DirectoryEntry& e) {
+  uint16_t d, t;
+  uint8_t ten;
+  GetFatTimestamp(&d, &t, &ten);
+  e.create_date = e.write_date = e.last_access_date = d;
+  e.create_time = e.write_time = t;
+  e.create_time_tenth = ten;
+}
+
+void StampModified(DirectoryEntry& e) {
+  uint16_t d, t;
+  GetFatTimestamp(&d, &t, nullptr);
+  e.write_date = e.last_access_date = d;
+  e.write_time = t;
 }
 
 } // namespace fat

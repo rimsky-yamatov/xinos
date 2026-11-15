@@ -729,8 +729,11 @@ void Terminal::ExecuteLineImpl() {
       if (strcmp(command, "mkdir") == 0) {
         err = fat::CreateDirectory(abs).error;
       } else if (strcmp(command, "touch") == 0) {
-        if (fat::FindFile(abs).first == nullptr) {
+        auto [ existing, post_slash ] = fat::FindFile(abs);
+        if (existing == nullptr) {
           err = fat::CreateFile(abs).error;
+        } else {
+          fat::StampModified(*existing);  // 既存のファイルは更新日時だけ新しくする
         }
       } else {
         auto [ entry, post_slash ] = fat::FindFile(abs);
