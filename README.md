@@ -76,6 +76,7 @@ sudo dd if=build/xinos-install.img of=/dev/<対象ディスク> bs=4M conv=fsync
   - `/desktop/*.LNK` … デスクトップのショートカット / `/menu/*.LNK` … スタートメニューの項目
   - `/icons/*.XIC` … アイコン画像(`"XIC1"` + 幅 + 高さ + 32bit ARGB。生成は `tools/mkicons.py`)
   - LNK は `key=value` のテキスト: `name=` `exec=` `icon=` `terminal=0|1` `cwd=` `special=trash`
+- **タスクバー**: 開いているウィンドウがボタンとして並びます。前面のウィンドウは青く強調され、ボタンを押すと「前面へ出す」「(前面なら)最小化」「(最小化中なら)元に戻す」ができます。ウィンドウを閉じるとボタンも消えます
 - シェルから設定: `link [-s] [-t] <表示名> <アイコン.XIC | -> <コマンド...>`(`-s` でスタートメニュー、`-t` で端末ウィンドウ付き)、`unlink [-s] <表示名>`
   - 例: `link MyEdit /icons/EDITOR.XIC tedit`
 - **ゴミ箱**: デスクトップのゴミ箱アイコンは、中身があると見た目が変わります。`trash <パス>` で移動、`restore <名前>` で元の場所へ戻す、`emptytrash` で空にします

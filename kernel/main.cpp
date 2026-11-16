@@ -242,6 +242,9 @@ extern "C" void KernelMainNewStack(
   const int kTextboxCursorTimer = 1;
   const int kTimer05Sec = static_cast<int>(kTimerFreq * 0.5);
   timer_manager->AddTimer(Timer{kTimer05Sec, kTextboxCursorTimer, 1});
+  const int kTaskbarTimer = 0x5441;
+  const int kTaskbarPeriod = static_cast<int>(kTimerFreq / 5);
+  timer_manager->AddTimer(Timer{kTaskbarPeriod, kTaskbarTimer, 1});
   bool textbox_cursor_visible = false;
 
   InitializeSyscall();
@@ -312,6 +315,12 @@ extern "C" void KernelMainNewStack(
         textbox_cursor_visible = !textbox_cursor_visible;
         DrawTextCursor(textbox_cursor_visible);
         layer_manager->Draw(text_window_layer_id);
+      } else if (msg->arg.timer.value == kTaskbarTimer) {
+        __asm__("cli");
+        timer_manager->AddTimer(
+            Timer{msg->arg.timer.timeout + kTaskbarPeriod, kTaskbarTimer, 1});
+        __asm__("sti");
+        desktop::UpdateTaskbar();
       }
       break;
     case Message::kKeyPush:

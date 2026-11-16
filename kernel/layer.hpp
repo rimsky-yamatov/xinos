@@ -91,6 +91,9 @@ class LayerManager {
   Layer* FindLayerByPosition(Vector2D<int> pos, unsigned int exclude_id) const;
   /** @brief 指定された ID を持つレイヤーを返す。 */
   Layer* FindLayer(unsigned int id);
+
+  /** @brief 全レイヤー(非表示のものを含む)を列挙する。タスクバー用。 */
+  std::vector<Layer*> AllLayers();
   /** @brief 指定されたレイヤーの現在の高さを返す。 */
   int GetHeight(unsigned int id);
 

@@ -195,6 +195,15 @@ Layer* LayerManager::FindLayer(unsigned int id) {
   return it->get();
 }
 
+std::vector<Layer*> LayerManager::AllLayers() {
+  std::vector<Layer*> out;
+  out.reserve(layers_.size());
+  for (auto& l : layers_) {
+    out.push_back(l.get());
+  }
+  return out;
+}
+
 int LayerManager::GetHeight(unsigned int id) {
   for (int h = 0; h < layer_stack_.size(); ++h) {
     if (layer_stack_[h]->ID() == id) {

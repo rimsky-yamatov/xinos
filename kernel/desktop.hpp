@@ -26,6 +26,9 @@ void Reload();
 /** @brief 左ボタンが押された瞬間に呼ぶ．処理済みなら true． */
 bool OnMousePress(Vector2D<int> pos);
 
+/** @brief タスクバー(開いているウィンドウのボタン)を、変化があれば再描画する．定期的に呼ぶ． */
+void UpdateTaskbar();
+
 /** @brief ゴミ箱の中身が変わったときに呼び、ゴミ箱アイコンを更新する． */
 void RefreshTrash();
 

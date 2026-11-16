@@ -24,6 +24,25 @@ extern Console* console;
 
 namespace {
 
+// ---- タスクバー(開いているウィンドウのボタン) ----
+struct TaskItem {
+  unsigned int id;
+  std::string title;
+  bool minimized;
+  bool operator==(const TaskItem& o) const {
+    return id == o.id && minimized == o.minimized && title == o.title;
+  }
+};
+std::vector<TaskItem> tasks;
+std::vector<unsigned int> minimized_ids;
+unsigned int tasks_active = 0;
+bool tasks_valid = false;
+
+constexpr int kTaskGap = 6;
+constexpr int kTaskMaxW = 156;
+constexpr int kTaskMinW = 56;
+constexpr int kClockReserve = 110;  // 右端の時計の分
+
 struct Shortcut {
   char label[24]{};
   char command[96]{};
@@ -292,9 +311,111 @@ void LnkBaseName(const char* label, char* out) {
   out[n] = '\0';
 }
 
+bool IsMinimized(unsigned int id) {
+  return std::find(minimized_ids.begin(), minimized_ids.end(), id) != minimized_ids.end();
+}
+
+// タスクバーのボタン領域(画面右の時計と Start ボタンの間)
+Vector2D<int> TaskAreaPos() { return {ScreenWH().x / 5 + 10, ScreenWH().y - 50 + 8}; }
+int TaskAreaWidth() { return ScreenWH().x - TaskAreaPos().x - kClockReserve; }
+int TaskButtonWidth() {
+  const int n = std::max<int>(1, tasks.size());
+  return std::max(kTaskMinW, std::min(kTaskMaxW, (TaskAreaWidth() + kTaskGap) / n - kTaskGap));
+}
+Vector2D<int> TaskButtonPos(int i) {
+  return TaskAreaPos() + Vector2D<int>{i * (TaskButtonWidth() + kTaskGap), 0};
+}
+constexpr int kTaskButtonH = 34;
+
+std::vector<TaskItem> CollectTasks() {
+  std::vector<TaskItem> out;
+  for (Layer* l : layer_manager->AllLayers()) {
+    if (!l->IsDraggable()) continue;  // タイトルバーを持つウィンドウだけ
+    auto win = l->GetWindow();
+    if (!win) continue;
+    const auto* top = static_cast<const ToplevelWindow*>(win.get());
+    out.push_back({l->ID(), top->Title(), IsMinimized(l->ID())});
+  }
+  std::sort(out.begin(), out.end(), [](const TaskItem& a, const TaskItem& b) { return a.id < b.id; });
+  return out;
+}
+
+void DrawTaskbarItems() {
+  auto bg = layer_manager->FindLayer(bg_layer_id);
+  auto& w = *bg->GetWindow()->Writer();
+  const PixelColor kBarBG{1, 8, 17};
+  FillRectangle(w, TaskAreaPos(), {TaskAreaWidth(), kTaskButtonH}, kBarBG);
+  const int bw = TaskButtonWidth();
+  const int fit = std::max(1, (bw - 16) / 8);
+  for (int i = 0; i < static_cast<int>(tasks.size()); ++i) {
+    const auto& t = tasks[i];
+    const auto pos = TaskButtonPos(i);
+    if (pos.x + bw > TaskAreaPos().x + TaskAreaWidth()) break;
+    const bool active = t.id == tasks_active && !t.minimized;
+    const PixelColor face = active ? PixelColor{52, 98, 200} : PixelColor{58, 62, 76};
+    const PixelColor edge = active ? PixelColor{150, 190, 255} : PixelColor{110, 116, 134};
+    FillRectangle(w, pos, {bw, kTaskButtonH}, edge);
+    FillRectangle(w, pos + Vector2D<int>{1, 1}, {bw - 2, kTaskButtonH - 2}, face);
+    // 上端のハイライト
+    FillRectangle(w, pos + Vector2D<int>{1, 1}, {bw - 2, 1},
+                  active ? PixelColor{120, 160, 240} : PixelColor{90, 95, 112});
+    char label[40];
+    snprintf(label, sizeof(label), "%.*s", std::min<int>(fit, 36), t.title.c_str());
+    const PixelColor tc = t.minimized ? PixelColor{150, 154, 168} : PixelColor{255, 255, 255};
+    WriteString(w, pos + Vector2D<int>{8, 9}, label, tc);
+    if (t.minimized) {  // 最小化中は下線で示す
+      FillRectangle(w, pos + Vector2D<int>{8, 27}, {std::min<int>(bw - 16, 8 * strlen(label)), 1}, tc);
+    }
+  }
+  layer_manager->Draw({TaskAreaPos(), {TaskAreaWidth(), kTaskButtonH}});
+}
+
+void RefreshTaskbar(bool force) {
+  auto now = CollectTasks();
+  // 閉じられたウィンドウを最小化リストから除く
+  minimized_ids.erase(
+      std::remove_if(minimized_ids.begin(), minimized_ids.end(), [&](unsigned int id) {
+        return std::none_of(now.begin(), now.end(), [id](const TaskItem& t) { return t.id == id; });
+      }),
+      minimized_ids.end());
+  const unsigned int act = active_layer ? active_layer->GetActive() : 0;
+  if (!force && tasks_valid && act == tasks_active && now == tasks) return;
+  tasks = std::move(now);
+  tasks_active = act;
+  tasks_valid = true;
+  DrawTaskbarItems();
+}
+
+// タスクバーのボタンを押したときの動作
+void ClickTask(const TaskItem& t) {
+  auto layer = layer_manager->FindLayer(t.id);
+  if (!layer) return;
+  if (t.minimized) {                       // 元に戻して前面へ
+    minimized_ids.erase(std::remove(minimized_ids.begin(), minimized_ids.end(), t.id),
+                        minimized_ids.end());
+    active_layer->Activate(t.id);
+    layer_manager->Draw(t.id);
+  } else if (active_layer->GetActive() == t.id) {   // 前面のウィンドウは最小化
+    const auto pos = layer->GetPosition();
+    const auto size = layer->GetWindow()->Size();
+    active_layer->Activate(0);
+    layer_manager->Hide(t.id);
+    minimized_ids.push_back(t.id);
+    layer_manager->Draw({pos, size});
+  } else {                                  // 後ろにあるウィンドウは前面へ
+    active_layer->Activate(t.id);
+  }
+  RefreshTaskbar(true);
+}
+
 }  // namespace
 
 namespace desktop {
+
+void UpdateTaskbar() {
+  if (!initialized) return;
+  RefreshTaskbar(false);
+}
 
 void DrawDecorations(PixelWriter& writer) {
   const auto size = StartButtonSize();
@@ -344,6 +465,18 @@ void RefreshTrash() {
 
 bool OnMousePress(Vector2D<int> pos) {
   if (!initialized) return false;
+  // タスクバーのボタン
+  if (Inside(pos, TaskAreaPos(), {TaskAreaWidth(), kTaskButtonH})) {
+    if (menu_visible) ShowMenu(false);
+    for (int i = 0; i < static_cast<int>(tasks.size()); ++i) {
+      if (Inside(pos, TaskButtonPos(i), {TaskButtonWidth(), kTaskButtonH})) {
+        const TaskItem t = tasks[i];
+        ClickTask(t);
+        return true;
+      }
+    }
+    return true;
+  }
   if (Inside(pos, StartButtonPos(), StartButtonSize())) {
     ShowMenu(!menu_visible);
     return true;

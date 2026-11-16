@@ -96,6 +96,8 @@ class Window {
 
 class ToplevelWindow : public Window {
  public:
+  /** @brief タイトルバーの文字列(タスクバーの表示に使う) */
+  const std::string& Title() const { return title_; }
   static constexpr Vector2D<int> kTopLeftMargin{4, 24};
   static constexpr Vector2D<int> kBottomRightMargin{4, 4};
   static constexpr int kMarginX = kTopLeftMargin.x + kBottomRightMargin.x;
