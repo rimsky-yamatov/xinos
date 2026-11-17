@@ -91,6 +91,12 @@ sudo dd if=build/xinos-install.img of=/dev/<対象ディスク> bs=4M conv=fsync
   - サンプルは `/samples` にあります: `hello.xh` `demo.xh` `primes.xh` `input.xh`(`hello.xa` は xasm 用)
 - `wc` `head` `tail`: ファイル/標準入力(パイプ可)を処理
 - `filer [ディレクトリ]`: ファイルマネージャ(GUI)
+- `edit [ファイル]`: テキストエディタ(GUI。デスクトップ/スタートメニューの「Editor」、Filesでテキストをダブルクリックでも開く)
+  - 保存 `Ctrl+S`(新規ファイルは名前を入力)/ 開く `Ctrl+O` / 新規 `Ctrl+N` / 終了 `Ctrl+Q`(未保存なら確認)
+  - 検索 `Ctrl+F`(次へ `F3` か `Ctrl+G`)/ 元に戻す `Ctrl+Z` / やり直す `Ctrl+Y`
+  - 矢印・`Home` `End` `PageUp` `PageDown` でカーソル移動、クリックでカーソル位置を指定
+  - 行番号、現在行の強調、UTF-8 の日本語表示(入力は ASCII のみ)、`.xh`(xhl)・`.xa` の色分け
+  - 以前の `tedit`(MikanOS 由来)も残っています
 - そのほかMikanOS由来: `tedit` `paint` `gview` `blocks` `cube` `grep` `sort` `more` `cp` など
 
 ## ディレクトリ

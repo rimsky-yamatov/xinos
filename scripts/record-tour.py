@@ -187,9 +187,9 @@ def script(c):
     yield from c.type("Hello from XinOS!\n", 0.14)
     yield from c.type("This editor runs on my own OS.", 0.14)
     yield 4.0
-    yield from c.click_at(648, 22, 1.4)
+    yield from c.click_at(636, 21, 1.4)      # 閉じる → 下の入力欄に確認が出る
     yield 1.5
-    yield from c.click_at(334, 208, 1.0)     # 「変更を破棄しますか?」の Discard
+    yield from c.key("n", 1.0)                # 「Save changes?」に n(破棄)で答える
     yield 1.5
 
     # ---- 3. ファイルマネージャ ----

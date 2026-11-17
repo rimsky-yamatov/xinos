@@ -237,7 +237,7 @@ ICONS16 = {
 SHORTCUTS = [
     ("TERM", "Terminal", "", 1, "/icons/TERM.XIC", "/home", ""),
     ("FILER", "Files", "filer /home", 0, "/icons/FILER.XIC", "/", ""),
-    ("EDITOR", "Editor", "tedit", 0, "/icons/EDITOR.XIC", "/home", ""),
+    ("EDITOR", "Editor", "edit", 0, "/icons/EDITOR.XIC", "/home", ""),
     ("PAINT", "Paint", "paint", 0, "/icons/PAINT.XIC", "/home", ""),
     ("VIEWER", "Viewer", "gview /fujisan.jpg", 0, "/icons/VIEWER.XIC", "/", ""),
     ("BLOCKS", "Blocks", "blocks", 0, "/icons/BLOCKS.XIC", "/", ""),

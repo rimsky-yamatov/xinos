@@ -239,7 +239,7 @@ void Open(const Entry& e) {
   else if (EndsWith(e.name, ".XA")) { snprintf(cmd, sizeof(cmd), "xasm %s", e.name); flags = LAUNCH_WITH_TERMINAL; }
   else if (EndsWith(e.name, ".JPG") || EndsWith(e.name, ".BMP")) snprintf(cmd, sizeof(cmd), "gview %s", e.name);
   else if (strcmp(cur_path, "/apps") == 0 && !strchr(e.name, '.')) snprintf(cmd, sizeof(cmd), "%s", e.name);
-  else snprintf(cmd, sizeof(cmd), "tview %s", e.name);
+  else snprintf(cmd, sizeof(cmd), "edit %s", e.name);
   SyscallLaunch(cmd, flags, cur_path);
   snprintf(message, sizeof(message), "opened %s", e.name);
 }
