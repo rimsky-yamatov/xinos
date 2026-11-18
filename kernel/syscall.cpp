@@ -508,6 +508,48 @@ SYSCALL(WinBlit) {
       }, arg1, arg2, arg3, arg4, arg5, reinterpret_cast<const uint32_t*>(arg6));
 }
 
+namespace {
+  constexpr size_t kClipMax = 128 * 1024;
+  char clipboard[kClipMax];
+  size_t clip_len = 0;
+  int clip_kind = 0;  // 0: テキスト, 1: ファイル(Files アプリ用)
+}
+
+// クリップボードに kind と内容を書く。
+SYSCALL(ClipSet) {
+  const int kind = arg1;
+  const void* buf = reinterpret_cast<const void*>(arg2);
+  const size_t len = arg3;
+  if (len > kClipMax) {
+    return { 0, EFBIG };
+  }
+  __asm__("cli");
+  if (len > 0) {
+    memcpy(clipboard, buf, len);
+  }
+  clip_len = len;
+  clip_kind = kind;
+  __asm__("sti");
+  return { len, 0 };
+}
+
+// クリップボードの内容を buf(cap バイトまで)へ読む。kind_out には種類が入る。
+SYSCALL(ClipGet) {
+  int* kind_out = reinterpret_cast<int*>(arg1);
+  void* buf = reinterpret_cast<void*>(arg2);
+  const size_t cap = arg3;
+  __asm__("cli");
+  const size_t n = clip_len < cap ? clip_len : cap;
+  if (n > 0) {
+    memcpy(buf, clipboard, n);
+  }
+  if (kind_out) {
+    *kind_out = clip_kind;
+  }
+  __asm__("sti");
+  return { n, 0 };
+}
+
 SYSCALL(IsTerminal) {
   const int fd = arg1;
   __asm__("cli");
@@ -527,7 +569,7 @@ SYSCALL(IsTerminal) {
 
 using SyscallFuncType = syscall::Result (uint64_t, uint64_t, uint64_t,
                                          uint64_t, uint64_t, uint64_t);
-extern "C" std::array<SyscallFuncType*, 0x15> syscall_table{
+extern "C" std::array<SyscallFuncType*, 0x17> syscall_table{
   /* 0x00 */ syscall::LogString,
   /* 0x01 */ syscall::PutString,
   /* 0x02 */ syscall::Exit,
@@ -549,6 +591,8 @@ extern "C" std::array<SyscallFuncType*, 0x15> syscall_table{
   /* 0x12 */ syscall::FsOp,
   /* 0x13 */ syscall::Launch,
   /* 0x14 */ syscall::WinBlit,
+  /* 0x15 */ syscall::ClipSet,
+  /* 0x16 */ syscall::ClipGet,
 };
 
 void InitializeSyscall() {

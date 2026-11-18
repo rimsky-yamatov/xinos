@@ -71,6 +71,12 @@ struct SyscallResult SyscallFsOp(int op, const char* path1, const char* path2);
 /* command を新しいタスクで実行する。cwd は NULL か空なら "/" */
 struct SyscallResult SyscallLaunch(const char* command, int flags, const char* cwd);
 
+#define CLIP_TEXT 0
+#define CLIP_FILES 1
+/* アプリ間で共有するクリップボード(種類 kind と内容)を書く / 読む。読んだバイト数が value */
+struct SyscallResult SyscallClipSet(int kind, const void* buf, uint64_t len);
+struct SyscallResult SyscallClipGet(int* kind, void* buf, uint64_t cap);
+
 /* 32bit ARGB(A=0 は透過)の w x h 画像をウィンドウへ描く */
 struct SyscallResult SyscallWinBlit(uint64_t layer_id_flags, int x, int y, int w, int h,
                                     const unsigned int* argb);

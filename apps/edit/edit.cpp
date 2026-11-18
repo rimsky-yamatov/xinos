@@ -2,6 +2,7 @@
 //
 // 操作:  Ctrl+S 保存 / Ctrl+O 開く / Ctrl+N 新規 / Ctrl+Q 終了
 //        Ctrl+F 検索(F3 または Ctrl+G で次へ) / Ctrl+Z 元に戻す / Ctrl+Y やり直す
+//        Shift+矢印・ドラッグ・Ctrl+A で範囲選択 / Ctrl+C コピー / Ctrl+X 切り取り / Ctrl+V 貼り付け
 //        矢印・Home/End・PageUp/PageDown でカーソル移動 / クリックでカーソル移動
 // UTF-8 の日本語を表示できます(入力は ASCII のみ)。.xh(xhl)は色分け表示します。
 #include <cstdio>
@@ -23,7 +24,7 @@ constexpr int kMaxOps = 4096;
 constexpr int kMaxCol = 512;
 
 constexpr uint32_t kBg = 0xffffff, kGutterBg = 0xe8eaf0, kGutterFg = 0x808898,
-                   kCurLine = 0xfff8dc, kText = 0x000000, kStatusBg = 0xd8dce4,
+                   kCurLine = 0xfff8dc, kSelBg = 0xb4d0ff, kText = 0x000000, kStatusBg = 0xd8dce4,
                    kComment = 0x008000, kKeyword = 0x0000c0, kString = 0xb05000,
                    kNumber = 0x8000a0, kMsg = 0xa00000, kPromptFg = 0x0000a0;
 
@@ -45,9 +46,16 @@ char pbuf[128] = "";
 char last_find[64] = "";
 int pending = 0;  // mode 5 の後に行う操作(2=開く 1=新規)
 
-struct Op { bool ins; size_t off; unsigned char n; char d[4]; };
+struct Op { bool ins; size_t off; int n; size_t pool_off, pool_end; };
 Op ops[kMaxOps];
 int nops = 0, opcur = 0;
+char pool[262144];            // undo 用に削除/挿入した文字列を貯める
+size_t pool_used = 0;
+
+// 範囲選択(sel = 選択の起点。-1 なら選択なし。選択範囲は sel と cur の間)
+long sel = -1;
+bool dragging = false;
+size_t drag_anchor = 0;
 
 enum Lang { kPlain, kXhl, kXasm } lang = kPlain;
 
@@ -126,15 +134,19 @@ void SetMsg(const char* fmt, const char* a = "", long b = 0) {
 }
 
 // ---- 編集(undo 付き) ----
+void ClearHistory() { nops = opcur = 0; pool_used = 0; }
 void PushOp(bool ins, size_t off, const char* d, int n) {
-  if (opcur < nops) nops = opcur;
-  if (nops == kMaxOps) {
-    memmove(ops, ops + 1, sizeof(Op) * (kMaxOps - 1));
-    --nops;
+  if (opcur < nops) {
+    nops = opcur;
+    pool_used = nops > 0 ? ops[nops - 1].pool_end : 0;
   }
+  if (n > static_cast<int>(sizeof(pool))) { ClearHistory(); return; }
+  if (pool_used + n > sizeof(pool) || nops == kMaxOps) ClearHistory();  // 満杯なら履歴を捨てる
   Op& o = ops[nops++];
   o.ins = ins; o.off = off; o.n = n;
-  memcpy(o.d, d, n);
+  o.pool_off = pool_used; o.pool_end = pool_used + n;
+  memcpy(pool + pool_used, d, n);
+  pool_used += n;
   opcur = nops;
 }
 bool RawInsert(size_t off, const char* s, int n) {
@@ -165,13 +177,56 @@ void Undo() {
   if (opcur == 0) { SetMsg("nothing to undo"); return; }
   const Op o = ops[--opcur];
   if (o.ins) { RawDelete(o.off, o.n); cur = o.off; }
-  else { RawInsert(o.off, o.d, o.n); cur = o.off + o.n; }
+  else { RawInsert(o.off, pool + o.pool_off, o.n); cur = o.off + o.n; }
+  sel = -1;
 }
 void Redo() {
   if (opcur >= nops) { SetMsg("nothing to redo"); return; }
   const Op o = ops[opcur++];
-  if (o.ins) { RawInsert(o.off, o.d, o.n); cur = o.off + o.n; }
+  if (o.ins) { RawInsert(o.off, pool + o.pool_off, o.n); cur = o.off + o.n; }
   else { RawDelete(o.off, o.n); cur = o.off; }
+  sel = -1;
+}
+
+// ---- 範囲選択・クリップボード ----
+bool HasSel() { return sel >= 0 && static_cast<size_t>(sel) != cur; }
+size_t SelLo() { return static_cast<size_t>(sel) < cur ? static_cast<size_t>(sel) : cur; }
+size_t SelHi() { return static_cast<size_t>(sel) < cur ? cur : static_cast<size_t>(sel); }
+
+bool DeleteSelection() {
+  if (!HasSel()) { sel = -1; return false; }
+  const size_t lo = SelLo(), hi = SelHi();
+  PushOp(false, lo, buf + lo, static_cast<int>(hi - lo));
+  RawDelete(lo, static_cast<int>(hi - lo));
+  cur = lo;
+  sel = -1;
+  return true;
+}
+
+void CopySelection(bool cut) {
+  if (!HasSel()) { SetMsg("no selection"); return; }
+  const size_t lo = SelLo(), n = SelHi() - lo;
+  SyscallClipSet(CLIP_TEXT, buf + lo, n);
+  if (cut) {
+    DeleteSelection();
+    SetMsg("cut %ld bytes", "", static_cast<long>(n));
+  } else {
+    SetMsg("copied %ld bytes", "", static_cast<long>(n));
+  }
+}
+
+void Paste() {
+  static char tmp[kMax];
+  int kind = -1;
+  auto [n, err] = SyscallClipGet(&kind, tmp, sizeof(tmp));
+  if (err || kind != CLIP_TEXT || n == 0) { SetMsg("clipboard has no text"); return; }
+  size_t m = 0;
+  for (size_t i = 0; i < n; ++i) if (tmp[i] != '\r') tmp[m++] = tmp[i];
+  DeleteSelection();
+  if (len + m > kMax) { SetMsg("buffer full"); return; }
+  RawInsert(cur, tmp, static_cast<int>(m));
+  PushOp(true, cur, tmp, static_cast<int>(m));
+  cur += m;
 }
 
 // ---- ファイル ----
@@ -204,14 +259,14 @@ bool LoadFile(const char* p) {
   snprintf(path, sizeof(path), "%s", p);
   has_path = true;
   modified = false;
-  cur = 0; top_line = 0; hscroll = 0; nops = opcur = 0;
+  cur = 0; top_line = 0; hscroll = 0; ClearHistory(); sel = -1;
   DetectLang();
   if (n > kMax) SetMsg("file too large, truncated");
   return true;
 }
 
 void NewFile() {
-  len = 0; cur = 0; top_line = 0; hscroll = 0; nops = opcur = 0;
+  len = 0; cur = 0; top_line = 0; hscroll = 0; ClearHistory(); sel = -1;
   path[0] = '\0'; has_path = false; modified = false; lang = kPlain;
 }
 
@@ -238,6 +293,7 @@ void DoSave() {
 
 // ---- 検索 ----
 void FindNext() {
+  sel = -1;
   if (!last_find[0]) { SetMsg("no search text (Ctrl+F)"); return; }
   const size_t n = strlen(last_find);
   for (int pass = 0; pass < 2; ++pass) {
@@ -303,6 +359,22 @@ void DrawLine(size_t ls, size_t le, int y) {
   int n = static_cast<int>(le - ls);
   const int cn = n < kMaxCol ? n : kMaxCol;
   Colorize(buf + ls, cn, col);
+  if (HasSel()) {  // 選択範囲の背景
+    const size_t lo = SelLo(), hi = SelHi();
+    int sx = 0;
+    for (size_t i = ls; i < le;) {
+      const int w = WidthAt(i);
+      if (i >= lo && i < hi) {
+        const int px = sx - hscroll;
+        if (px >= 0 && px + w <= kTextW) Fill(kTextX + px, y, w, kRowH, kSelBg);
+      }
+      sx += w;
+      i += CharLenAt(i);
+    }
+    if (le < len && lo <= le && hi > le && sx - hscroll >= 0 && sx - hscroll + 8 <= kTextW) {
+      Fill(kTextX + sx - hscroll, y, 8, kRowH, kSelBg);  // 改行も選択されている
+    }
+  }
   char run[256];
   int run_len = 0, run_x = 0;
   uint32_t run_col = kText;
@@ -475,6 +547,7 @@ bool OnKey(uint8_t modifier, uint8_t keycode, char ascii, int press) {
   }
 
   const int lower = tolower(static_cast<unsigned char>(ascii));
+  const bool shift = (modifier & 0x22) != 0;
   if (ctrl && lower) {
     switch (lower) {
       case 's': DoSave(); break;
@@ -485,11 +558,16 @@ bool OnKey(uint8_t modifier, uint8_t keycode, char ascii, int press) {
       case 'g': FindNext(); break;
       case 'z': Undo(); break;
       case 'y': Redo(); break;
+      case 'a': sel = 0; cur = len; break;
+      case 'c': CopySelection(false); break;
+      case 'x': CopySelection(true); break;
+      case 'v': Paste(); break;
     }
     return false;
   }
 
-  bool horizontal = true;
+  const size_t old = cur;
+  bool movement = true, horizontal = true;
   switch (keycode) {
     case 0x50: if (cur > 0) cur = PrevChar(cur); break;                     // ←
     case 0x4f: if (cur < len) cur += CharLenAt(cur); break;                 // →
@@ -499,33 +577,48 @@ bool OnKey(uint8_t modifier, uint8_t keycode, char ascii, int press) {
     case 0x4e: MoveVertical(kRows); horizontal = false; break;              // PageDown
     case 0x4a: cur = LineStart(cur); break;                                 // Home
     case 0x4d: cur = LineEnd(cur); break;                                   // End
-    case 0x4c: DeleteAt(cur); break;                                        // Delete
-    case 0x3c: FindNext(); break;                                           // F3
+    case 0x4c: if (!DeleteSelection()) DeleteAt(cur); movement = false; break;  // Delete
+    case 0x3c: FindNext(); movement = false; break;                         // F3
     default: {
+      movement = false;
       horizontal = false;
       if (ascii == 0x08) {                                                   // Backspace
-        if (cur > 0) { const size_t p = PrevChar(cur); cur = p; DeleteAt(p); }
+        if (!DeleteSelection() && cur > 0) { const size_t p = PrevChar(cur); cur = p; DeleteAt(p); }
         horizontal = true;
       } else if (ascii == '\n' || ascii == '\r') {
-        Insert("\n", 1); horizontal = true;
+        DeleteSelection(); Insert("\n", 1); horizontal = true;
       } else if (ascii == '\t') {
-        Insert("    ", 4); horizontal = true;
+        DeleteSelection(); Insert("    ", 4); horizontal = true;
       } else if (ascii >= 0x20 && ascii < 0x7f) {
-        Insert(&ascii, 1); horizontal = true;
+        DeleteSelection(); Insert(&ascii, 1); horizontal = true;
       }
     }
+  }
+  if (movement) {
+    if (shift) { if (sel < 0) sel = static_cast<long>(old); }   // Shift+移動で選択を広げる
+    else sel = -1;
   }
   if (horizontal) want_x = -1;
   return false;
 }
 
+size_t OffsetAtPoint(int x, int y) {
+  int row = (y - kTextY) / kRowH;
+  if (row < 0) row = 0;
+  if (row >= kRows) row = kRows - 1;
+  const int line = top_line + row;
+  if (line >= TotalLines()) return len;
+  const size_t ls = OffsetOfLine(line);
+  return OffsetAtX(ls, x - kTextX + hscroll);
+}
+
 void OnClick(int x, int y) {
   if (y < kTextY || y >= kTextY + kRows * kRowH || x < kGutter) return;
-  const int line = top_line + (y - kTextY) / kRowH;
-  if (line >= TotalLines()) { cur = len; return; }
-  const size_t ls = OffsetOfLine(line);
-  cur = OffsetAtX(ls, x - kTextX + hscroll);
+  cur = OffsetAtPoint(x, y);
+  sel = -1;
   want_x = -1;
+  dragging = true;
+  drag_anchor = cur;
 }
 
 }  // namespace
@@ -557,7 +650,15 @@ int main(int argc, char** argv) {
       case AppEvent::kMouseButton:
         if (mode == 0 && ev[0].arg.mouse_button.press && ev[0].arg.mouse_button.button == 0) {
           OnClick(ev[0].arg.mouse_button.x, ev[0].arg.mouse_button.y);
+        } else if (!ev[0].arg.mouse_button.press) {
+          dragging = false;
         }
+        break;
+      case AppEvent::kMouseMove:
+        if (!(dragging && mode == 0 && (ev[0].arg.mouse_move.buttons & 1))) continue;
+        cur = OffsetAtPoint(ev[0].arg.mouse_move.x, ev[0].arg.mouse_move.y);
+        sel = cur == drag_anchor ? -1 : static_cast<long>(drag_anchor);   // ドラッグで範囲選択
+        want_x = -1;
         break;
       case AppEvent::kKeyPush:
         if (OnKey(ev[0].arg.keypush.modifier, ev[0].arg.keypush.keycode,

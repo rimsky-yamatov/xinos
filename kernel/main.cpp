@@ -245,6 +245,9 @@ extern "C" void KernelMainNewStack(
   const int kTaskbarTimer = 0x5441;
   const int kTaskbarPeriod = static_cast<int>(kTimerFreq / 5);
   timer_manager->AddTimer(Timer{kTaskbarPeriod, kTaskbarTimer, 1});
+  const int kSyncTimer = 0x5359;
+  const int kSyncPeriod = static_cast<int>(kTimerFreq * 2);
+  timer_manager->AddTimer(Timer{kSyncPeriod, kSyncTimer, 1});
   bool textbox_cursor_visible = false;
 
   InitializeSyscall();
@@ -315,6 +318,14 @@ extern "C" void KernelMainNewStack(
         textbox_cursor_visible = !textbox_cursor_visible;
         DrawTextCursor(textbox_cursor_visible);
         layer_manager->Draw(text_window_layer_id);
+      } else if (msg->arg.timer.value == kSyncTimer) {
+        // ファイルが変更されていたら、2秒ごとに永続ディスクへ書き戻す
+        __asm__("cli");
+        timer_manager->AddTimer(Timer{msg->arg.timer.timeout + kSyncPeriod, kSyncTimer, 1});
+        __asm__("sti");
+        if (persist::TakeDirty()) {
+          persist::Sync();
+        }
       } else if (msg->arg.timer.value == kTaskbarTimer) {
         __asm__("cli");
         timer_manager->AddTimer(

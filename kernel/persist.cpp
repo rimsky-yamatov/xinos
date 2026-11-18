@@ -131,6 +131,14 @@ bool Mount() {
   return false;
 }
 
+static volatile bool dirty = false;
+void MarkDirty() { dirty = true; }
+bool TakeDirty() {
+  if (!dirty) return false;
+  dirty = false;
+  return true;
+}
+
 void* Volume() { return volume; }
 size_t VolumeBytes() { return volume_bytes; }
 bool IsMounted() { return volume != nullptr; }

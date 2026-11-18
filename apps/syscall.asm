@@ -31,3 +31,5 @@ define_syscall ReadDir,          0x80000011
 define_syscall FsOp,             0x80000012
 define_syscall Launch,           0x80000013
 define_syscall WinBlit,          0x80000014
+define_syscall ClipSet,          0x80000015
+define_syscall ClipGet,          0x80000016

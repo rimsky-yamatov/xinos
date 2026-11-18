@@ -1,4 +1,5 @@
 #include "fat.hpp"
+#include "persist.hpp"
 #include "timer.hpp"
 #include "uefi.hpp"
 
@@ -278,6 +279,7 @@ WithError<DirectoryEntry*> CreateFile(const char* path) {
   fat::SetFileName(*dir, filename);
   dir->file_size = 0;
   fat::StampCreated(*dir);
+  persist::MarkDirty();
   return { dir, MAKE_ERROR(Error::kSuccess) };
 }
 
@@ -366,6 +368,7 @@ size_t FileDescriptor::Write(const void* buf, size_t len) {
   wr_off_ += total;
   fat_entry_.file_size = wr_off_;
   StampModified(fat_entry_);
+  persist::MarkDirty();
   return total;
 }
 
@@ -502,6 +505,7 @@ WithError<DirectoryEntry*> CreateDirectory(const char* path) {
   SetFirstCluster(*entry, cluster);
   entry->file_size = 0;
   StampCreated(*entry);
+  persist::MarkDirty();
   return { entry, MAKE_ERROR(Error::kSuccess) };
 }
 
@@ -519,6 +523,7 @@ Error RemoveEntry(const char* path) {
   }
   FreeClusterChain(entry->FirstCluster());
   entry->name[0] = 0xe5;
+  persist::MarkDirty();
   return MAKE_ERROR(Error::kSuccess);
 }
 
@@ -545,6 +550,7 @@ Error MoveEntry(const char* src, const char* dst) {
   *entry = *s;
   SetFileName(*entry, name);
   s->name[0] = 0xe5;
+  persist::MarkDirty();
   if (entry->attr == Attribute::kDirectory && entry->FirstCluster() >= 2) {
     // 移動先に合わせて ".." を付け替える
     auto block = GetSectorByCluster<DirectoryEntry>(entry->FirstCluster());

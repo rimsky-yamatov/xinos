@@ -25,6 +25,12 @@ bool IsMounted();
 /** @brief "nvme0n1 (partition, LBA 2048)" のようなマウント元の説明 */
 const char* Description();
 
+/** @brief ボリュームの内容を変更したことを記録する(定期的な書き戻しの合図)． */
+void MarkDirty();
+
+/** @brief MarkDirty されていたら true を返し、フラグを下ろす． */
+bool TakeDirty();
+
 /** @brief 変更されたブロックをディスクへ書き戻す．戻り値は書き戻したバイト数(失敗は負) */
 long Sync();
 

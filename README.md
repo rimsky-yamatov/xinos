@@ -41,7 +41,7 @@ scripts/run.sh            # QEMU (UEFI) で起動(build/disk.img があれば自
 - 対応ストレージ: **NVMe** / **SATA(AHCI)** / **USBメモリ(Mass Storage)** / virtio-blk(QEMU用)。ディスク全体、GPT、MBR のパーティションを探します
 - 論理セクタは 512 バイトと 4096 バイト(4Kn NVMe)に対応(SATA は論理512バイトのみ)
 - **安全のため、ラベルが `XINOSDISK` でないボリュームには一切書き込みません**(他OSのディスクは読み取りもしません)
-- コマンドの終了ごと、および `reboot` / `poweroff` 時に変更ブロックだけをディスクへ書き戻します
+- 変更ブロックだけをディスクへ書き戻します。コマンドの終了ごと、`reboot` / `poweroff` 時のほか、ファイルを変更すると約2秒以内に自動で書き戻します(アプリが保存した直後に電源が落ちても失われにくくなります)
 - `sync`: 手動で書き戻す / `disk`: マウント元(デバイス名・パーティション位置)を表示
 - ボリュームは起動時に全体をRAMへ読み込むため、最大 256MiB です
 
@@ -81,6 +81,7 @@ sudo dd if=build/xinos-install.img of=/dev/<対象ディスク> bs=4M conv=fsync
   - 例: `link MyEdit /icons/EDITOR.XIC tedit`
 - **ゴミ箱**: デスクトップのゴミ箱アイコンは、中身があると見た目が変わります。`trash <パス>` で移動、`restore <名前>` で元の場所へ戻す、`emptytrash` で空にします
 - **ファイルマネージャ `filer`**(デスクトップの「Files」): フォルダ移動、新しいフォルダ、名前変更、ゴミ箱へ移動、復元、完全削除、ファイルのダブルクリック実行(`.XH` `.XA` `.JPG` など)
+  - コピー / 切り取り / 貼り付け(ボタンまたは `Ctrl+C` `Ctrl+X` `Ctrl+V`)。フォルダは中身ごとコピー・移動でき、他の Files ウィンドウとも共有されます。同名があれば `NAME~1.EXT` のように別名で貼り付けます
 
 ## 標準プログラム
 - シェル組み込み: `help` `ver` `uname` `uptime` `echo` `clear` `ls` `cat` `date` `memstat` `cd` `pwd` `mkdir` `rmdir` `rm` `touch` `mv` `sync` `disk` ほか
@@ -95,6 +96,7 @@ sudo dd if=build/xinos-install.img of=/dev/<対象ディスク> bs=4M conv=fsync
   - 保存 `Ctrl+S`(新規ファイルは名前を入力)/ 開く `Ctrl+O` / 新規 `Ctrl+N` / 終了 `Ctrl+Q`(未保存なら確認)
   - 検索 `Ctrl+F`(次へ `F3` か `Ctrl+G`)/ 元に戻す `Ctrl+Z` / やり直す `Ctrl+Y`
   - 矢印・`Home` `End` `PageUp` `PageDown` でカーソル移動、クリックでカーソル位置を指定
+  - 範囲選択: `Shift`+矢印 / マウスのドラッグ / `Ctrl+A`(全選択)。`Ctrl+C` コピー・`Ctrl+X` 切り取り・`Ctrl+V` 貼り付け(クリップボードは他のウィンドウのエディタとも共有、貼り付けは `Ctrl+Z` 1回で取り消せます)
   - 行番号、現在行の強調、UTF-8 の日本語表示(入力は ASCII のみ)、`.xh`(xhl)・`.xa` の色分け
   - 以前の `tedit`(MikanOS 由来)も残っています
 - そのほかMikanOS由来: `tedit` `paint` `gview` `blocks` `cube` `grep` `sort` `more` `cp` など
