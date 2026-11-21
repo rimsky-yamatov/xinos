@@ -1,5 +1,7 @@
 #include "syscall.hpp"
 #include "path.hpp"
+#include "usb/classdriver/keyboard.hpp"
+#include "mouse.hpp"
 #include "desktop.hpp"
 #include "persist.hpp"
 #include "fsops.hpp"
@@ -268,6 +270,12 @@ SYSCALL(ReadEvent) {
       break;
     case Message::kWindowClose:
       app_events[i].type = AppEvent::kQuit;
+      ++i;
+      break;
+    case Message::kDrop:
+      app_events[i].type = AppEvent::kDrop;
+      app_events[i].arg.drop.x = msg->arg.drop.x;
+      app_events[i].arg.drop.y = msg->arg.drop.y;
       ++i;
       break;
     default:
@@ -550,6 +558,36 @@ SYSCALL(ClipGet) {
   return { n, 0 };
 }
 
+// 修飾キー(Ctrl/Shift など)の現在の状態。bit0 LCtrl, bit1 LShift, bit4 RCtrl, bit5 RShift
+SYSCALL(GetModifiers) {
+  return { usb::g_keyboard_modifier, 0 };
+}
+
+// ドラッグ&ドロップ: payload を、マウスカーソルの位置に落とす。1: ゴミ箱へ移した 2: アプリへ配送 0: 受け手なし
+SYSCALL(DragDrop) {
+  const char* payload = reinterpret_cast<const char*>(arg1);
+  __asm__("cli");
+  const int r = desktop::Drop(payload, CurrentMousePosition());
+  __asm__("sti");
+  if (r == 1) {
+    persist::Sync();
+  }
+  return { static_cast<uint64_t>(r), 0 };
+}
+
+// 直前に落とされたペイロードを buf(cap バイトまで)へ読む
+SYSCALL(DragGet) {
+  char* buf = reinterpret_cast<char*>(arg1);
+  const size_t cap = arg2;
+  const char* p = desktop::DropPayload();
+  size_t n = strlen(p);
+  if (cap == 0) return { 0, EINVAL };
+  if (n > cap - 1) n = cap - 1;
+  memcpy(buf, p, n);
+  buf[n] = '\0';
+  return { n, 0 };
+}
+
 SYSCALL(IsTerminal) {
   const int fd = arg1;
   __asm__("cli");
@@ -569,7 +607,7 @@ SYSCALL(IsTerminal) {
 
 using SyscallFuncType = syscall::Result (uint64_t, uint64_t, uint64_t,
                                          uint64_t, uint64_t, uint64_t);
-extern "C" std::array<SyscallFuncType*, 0x17> syscall_table{
+extern "C" std::array<SyscallFuncType*, 0x1a> syscall_table{
   /* 0x00 */ syscall::LogString,
   /* 0x01 */ syscall::PutString,
   /* 0x02 */ syscall::Exit,
@@ -593,6 +631,9 @@ extern "C" std::array<SyscallFuncType*, 0x17> syscall_table{
   /* 0x14 */ syscall::WinBlit,
   /* 0x15 */ syscall::ClipSet,
   /* 0x16 */ syscall::ClipGet,
+  /* 0x17 */ syscall::GetModifiers,
+  /* 0x18 */ syscall::DragDrop,
+  /* 0x19 */ syscall::DragGet,
 };
 
 void InitializeSyscall() {

@@ -15,6 +15,7 @@ struct Message {
     kWindowActive,
     kPipe,
     kWindowClose,
+    kDrop,
   } type;
 
   uint64_t src_task;
@@ -63,5 +64,9 @@ struct Message {
     struct {
       unsigned int layer_id;
     } window_close;
+
+    struct {
+      int x, y;  // ドロップ先ウィンドウ内の座標
+    } drop;
   } arg;
 };

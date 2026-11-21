@@ -33,4 +33,7 @@ class Mouse {
   uint8_t previous_buttons_{0};
 };
 
+/** @brief 現在のマウスカーソルの画面上の位置 */
+Vector2D<int> CurrentMousePosition();
+
 void InitializeMouse();

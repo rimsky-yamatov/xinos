@@ -29,6 +29,14 @@ bool OnMousePress(Vector2D<int> pos);
 /** @brief タスクバー(開いているウィンドウのボタン)を、変化があれば再描画する．定期的に呼ぶ． */
 void UpdateTaskbar();
 
+/** @brief ドラッグ&ドロップされた内容(1行1項目の "F|D" + 絶対パス)を pos に落とす．
+ *  デスクトップのゴミ箱アイコンならゴミ箱へ移し(戻り値1)、アプリのウィンドウならそのアプリへ
+ *  kDrop を送る(戻り値2)。受け取り手がなければ 0． */
+int Drop(const char* payload, Vector2D<int> pos);
+
+/** @brief 最後に Drop されたペイロード(受け取ったアプリが SyscallDragGet で読む) */
+const char* DropPayload();
+
 /** @brief ゴミ箱の中身が変わったときに呼び、ゴミ箱アイコンを更新する． */
 void RefreshTrash();
 

@@ -10,7 +10,10 @@ namespace usb {
       : HIDBaseDriver{dev, interface_index, 8} {
   }
 
+  volatile uint8_t g_keyboard_modifier = 0;
+
   Error HIDKeyboardDriver::OnDataReceived() {
+    g_keyboard_modifier = Buffer()[0];  // 修飾キー(Ctrl/Shift 等)の現在の状態
     std::bitset<256> prev, current;
     for (int i = 2; i < 8; ++i) {
       prev.set(PreviousBuffer()[i], true);

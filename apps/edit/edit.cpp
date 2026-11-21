@@ -2,6 +2,7 @@
 //
 // 操作:  Ctrl+S 保存 / Ctrl+O 開く / Ctrl+N 新規 / Ctrl+Q 終了
 //        Ctrl+F 検索(F3 または Ctrl+G で次へ) / Ctrl+Z 元に戻す / Ctrl+Y やり直す
+//        Files からファイルをドロップして開く
 //        Shift+矢印・ドラッグ・Ctrl+A で範囲選択 / Ctrl+C コピー / Ctrl+X 切り取り / Ctrl+V 貼り付け
 //        矢印・Home/End・PageUp/PageDown でカーソル移動 / クリックでカーソル移動
 // UTF-8 の日本語を表示できます(入力は ASCII のみ)。.xh(xhl)は色分け表示します。
@@ -654,6 +655,21 @@ int main(int argc, char** argv) {
           dragging = false;
         }
         break;
+      case AppEvent::kDrop: {              // Files などからファイルが落とされた → 開く
+        char payload[512];
+        auto [pn, perr] = SyscallDragGet(payload, sizeof(payload));
+        if (perr || pn < 2 || payload[0] != 'F') {
+          SetMsg("drop a file here to open it");
+        } else if (modified) {
+          SetMsg("save or discard changes first");
+        } else {
+          char* nl = strchr(payload, '\n');
+          if (nl) *nl = '\0';
+          if (LoadFile(payload + 1)) SetMsg("opened by drop");
+          else SetMsg("cannot open: %s", payload + 1);
+        }
+        break;
+      }
       case AppEvent::kMouseMove:
         if (!(dragging && mode == 0 && (ev[0].arg.mouse_move.buttons & 1))) continue;
         cur = OffsetAtPoint(ev[0].arg.mouse_move.x, ev[0].arg.mouse_move.y);

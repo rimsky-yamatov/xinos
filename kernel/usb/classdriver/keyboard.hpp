@@ -29,4 +29,7 @@ namespace usb {
 
     void NotifyKeyPush(uint8_t modifier, uint8_t keycode, bool press);
   };
+
+  /** @brief 最後に受信したキーボードレポートの修飾キー状態(bit0 LCtrl, bit1 LShift, bit4 RCtrl, bit5 RShift ...) */
+  extern volatile uint8_t g_keyboard_modifier;
 }

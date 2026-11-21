@@ -77,6 +77,14 @@ struct SyscallResult SyscallLaunch(const char* command, int flags, const char* c
 struct SyscallResult SyscallClipSet(int kind, const void* buf, uint64_t len);
 struct SyscallResult SyscallClipGet(int* kind, void* buf, uint64_t cap);
 
+/* 修飾キーの状態。value のビット: 0x01 LCtrl 0x02 LShift 0x10 RCtrl 0x20 RShift */
+struct SyscallResult SyscallGetModifiers(void);
+/* ドラッグ&ドロップ。payload は "F" か "D" + 絶対パス を1行1項目で並べた文字列。
+   マウスの現在位置に落とす。value: 1=ゴミ箱へ移した 2=アプリのウィンドウへ配送(kDrop が届く) 0=受け手なし */
+struct SyscallResult SyscallDragDrop(const char* payload);
+/* kDrop を受けたアプリが、落とされた内容(上と同じ形式)を取り出す。読んだバイト数が value */
+struct SyscallResult SyscallDragGet(char* buf, uint64_t cap);
+
 /* 32bit ARGB(A=0 は透過)の w x h 画像をウィンドウへ描く */
 struct SyscallResult SyscallWinBlit(uint64_t layer_id_flags, int x, int y, int w, int h,
                                     const unsigned int* argb);

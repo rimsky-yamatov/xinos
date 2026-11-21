@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <map>
 #include <memory>
 #include <string>
 #include <strings.h>
@@ -15,12 +16,16 @@
 #include "graphics.hpp"
 #include "icon.hpp"
 #include "layer.hpp"
+#include "message.hpp"
+#include "task.hpp"
 #include "terminal.hpp"
 #include "timer.hpp"
 #include "window.hpp"
 
 extern TimerManager* timer_manager;
 extern Console* console;
+extern std::map<unsigned int, uint64_t>* layer_task_map;
+extern TaskManager* task_manager;
 
 namespace {
 
@@ -525,6 +530,57 @@ bool OnMousePress(Vector2D<int> pos) {
     }
   }
   return false;
+}
+
+namespace {
+char drop_payload[4096];
+}
+
+const char* DropPayload() { return drop_payload; }
+
+int Drop(const char* payload, Vector2D<int> pos) {
+  if (!initialized) return 0;
+  const size_t n = strlen(payload);
+  if (n >= sizeof(drop_payload)) return 0;
+  memcpy(drop_payload, payload, n + 1);
+
+  auto layer = layer_manager->FindLayerByPosition(pos, mouse_layer_id);
+  if (!layer) return 0;
+
+  // デスクトップ(背景/透過コンソール)の上: ゴミ箱アイコンならゴミ箱へ
+  if (layer->ID() == bg_layer_id || layer->ID() == console->LayerID()) {
+    bool on_trash = false;
+    for (int i = 0; i < static_cast<int>(icons.size()); ++i) {
+      if (icons[i].trash &&
+          Inside(pos, IconPos(i) + Vector2D<int>{-8, -6}, {kIconSize + 16, kIconSize + 34})) {
+        on_trash = true;
+        break;
+      }
+    }
+    if (!on_trash) return 0;
+    char* line = drop_payload;
+    while (*line) {
+      char* nl = strchr(line, '\n');
+      if (nl) *nl = '\0';
+      if (line[0] && line[1]) fsops::Trash(line + 1);
+      if (!nl) break;
+      line = nl + 1;
+    }
+    // Trash が payload を壊したので書き戻す(後続の参照のため)
+    memcpy(drop_payload, payload, n + 1);
+    RefreshTrash();
+    return 1;
+  }
+
+  // アプリのウィンドウの上: そのアプリへ kDrop を送る
+  const auto it = layer_task_map->find(layer->ID());
+  if (it == layer_task_map->end()) return 0;
+  Message msg{Message::kDrop};
+  const auto rel = pos - layer->GetPosition();
+  msg.arg.drop.x = rel.x;
+  msg.arg.drop.y = rel.y;
+  task_manager->SendMessage(it->second, msg);
+  return 2;
 }
 
 int AddShortcut(const char* label, const char* command, const char* icon_path,

@@ -120,11 +120,15 @@ void Mouse::SetPosition(Vector2D<int> position) {
   layer_manager->Move(layer_id_, position_);
 }
 
+static Vector2D<int> g_mouse_position{};
+Vector2D<int> CurrentMousePosition() { return g_mouse_position; }
+
 void Mouse::OnInterrupt(uint8_t buttons, int8_t displacement_x, int8_t displacement_y) {
   const auto oldpos = position_;
   auto newpos = position_ + Vector2D<int>{displacement_x, displacement_y};
   newpos = ElementMin(newpos, ScreenSize() + Vector2D<int>{-1, -1});
   position_ = ElementMax(newpos, {0, 0});
+  g_mouse_position = position_;
 
   const auto posdiff = position_ - oldpos;
 

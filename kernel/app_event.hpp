@@ -11,6 +11,7 @@ struct AppEvent {
     kMouseButton,
     kTimerTimeout,
     kKeyPush,
+    kDrop,
   } type;
 
   union {
@@ -37,6 +38,10 @@ struct AppEvent {
       char ascii;
       int press; // 1: press, 0: release
     } keypush;
+
+    struct {
+      int x, y; // ドロップされた位置(ウィンドウ内の座標)。内容は SyscallDragGet で取る
+    } drop;
   } arg;
 };
 
