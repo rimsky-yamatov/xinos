@@ -33,6 +33,14 @@ qemu-system-x86_64 -m 1G -cpu qemu64 \\
   -device nec-usb-xhci,id=xhci -device usb-mouse -device usb-kbd
 \`\`\`
 
+### 永続ディスクを付けて起動する(変更が再起動後も残る)
+\`xinos-$VERSION-disk.img.zip\` を展開し、上のコマンドに次の2つのオプションを足します(NVMe/SATA/USBでもよい)。
+\`\`\`sh
+  -drive file=xinos-$VERSION-disk.img,if=none,id=xinosdisk,format=raw \\
+  -device virtio-blk-pci,drive=xinosdisk,disable-modern=on
+\`\`\`
+ターミナルで \`disk\` と打つと、マウント元が表示されます。
+
 ### インストールイメージをディスクへ書く
 \`\`\`sh
 unzip xinos-$VERSION-install.img.zip
