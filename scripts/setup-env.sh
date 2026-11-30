@@ -33,3 +33,24 @@ else
     MdeModulePkg/Library/BrotliCustomDecompressLib/brotli
   echo "edk2: $EDK2"
 fi
+
+# --- edk2 の設定ファイルと BaseTools ---
+if [ ! -f "$EDK2/Conf/tools_def.txt" ]; then
+  mkdir -p "$EDK2/Conf"
+  for T in tools_def build_rule target; do
+    case $T in
+      tools_def) DST=tools_def.txt ;;
+      build_rule) DST=build_rule.txt ;;
+      target) DST=target.txt ;;
+    esac
+    cp "$EDK2/BaseTools/Conf/$T.template" "$EDK2/Conf/$DST"
+  done
+  echo "edk2: Conf を作成しました"
+fi
+
+if [ -x "$EDK2/BaseTools/Source/C/bin/GenFw" ] || [ -x "$EDK2/BaseTools/Source/C/bin/GenFw.exe" ]; then
+  echo "edk2 BaseTools: ビルド済み"
+else
+  echo "edk2 BaseTools をビルドします"
+  make -C "$EDK2/BaseTools" -j"$(nproc 2>/dev/null || echo 2)" > /dev/null
+fi
