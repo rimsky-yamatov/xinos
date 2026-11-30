@@ -13,6 +13,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write   # GitHubリリースの作成に必要
     steps:
       - uses: actions/checkout@v4
         with:
@@ -60,3 +62,14 @@ jobs:
           name: xinos-dist
           path: dist/
           if-no-files-found: error
+
+      - name: GitHubリリースを作成して配布物を添付する
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          scripts/release-notes.sh "$VERSION" > build/RELEASE_NOTES.md
+          PRE=""
+          case "$VERSION" in *-*) PRE="--prerelease" ;; esac   # v0.2.0-rc1 のような名前はプレリリース
+          gh release create "$VERSION" dist/xinos-"$VERSION"* dist/SHA256SUMS $PRE \
+            --title "XinOS $VERSION" --notes-file build/RELEASE_NOTES.md
