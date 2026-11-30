@@ -53,3 +53,10 @@ jobs:
           unzip -q "dist/xinos-$VERSION-install.img.zip" "xinos-$VERSION-install.img" -d build
           python3 scripts/smoke-test.py disk "build/xinos-$VERSION-install.img" --wait 60
           rm -f "build/xinos-$VERSION-install.img"
+
+      - name: 配布物を成果物として保存する
+        uses: actions/upload-artifact@v4
+        with:
+          name: xinos-dist
+          path: dist/
+          if-no-files-found: error
