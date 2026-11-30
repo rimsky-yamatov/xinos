@@ -20,3 +20,20 @@ MikanOS をベースにした x86-64 UEFI OS の、現時点の機能の一覧�
 - プロンプトにカレントディレクトリを表示します。相対パス・`.`・`..` が使えます。アプリの `fopen` も、実行した端末のカレントディレクトリが基準です。
 - ファイルとフォルダの作成・更新日時を UEFI の時計から記録します(`ls -l` と Files に表示)。
 - ゴミ箱(`trash` で移動、`restore` で復元、`emptytrash` で空にする)があります。
+
+## 入力デバイス
+- キーボード・マウスは **xHCI(USB3)のUSB機器**のみです。ノートPC内蔵のPS/2キーボードは動きません。
+- USB は xHCI ホストコントローラに加え、HID(キーボード・マウス)と Mass Storage のクラスドライバを備えます。
+
+## デスクトップ
+- 左下の「XinOS」ボタンでスタートメニュー、デスクトップのアイコンはダブルクリックで起動します。
+- アイコンとメニューは、ボリューム上のファイルから**動的に**作られます(`/desktop/*.LNK` `/menu/*.LNK` `/icons/*.XIC`)。シェルの `link` / `unlink` で追加・削除できます。
+- タスクバーに開いているウィンドウが並び、前面化・最小化・復元ができます。右端に日時を表示します。
+- ゴミ箱アイコンは、中身があると見た目が変わります。
+
+## アプリ
+- **Files**(`filer`): フォルダ移動、新しいフォルダ、名前変更、ゴミ箱、復元、完全削除。Ctrl/Shift クリックの複数選択、コピー/切り取り/貼り付け、ドラッグ&ドロップ(フォルダ・別ウィンドウ・ゴミ箱アイコン・エディタ)に対応します。
+- **Editor**(`edit`): 保存・開く・検索・元に戻す/やり直す、範囲選択とクリップボード(ウィンドウ間で共有)、行番号、現在行の強調、UTF-8 の日本語表示(入力は ASCII のみ)、`.xh` と `.xa` の色分け。
+- **ターミナル**(XinTerm)とシェル: `help` `ver` `uname` `uptime` `echo` `clear` `ls` `cat` `date` `memstat` `cd` `pwd` `mkdir` `rmdir` `rm` `touch` `mv` `sync` `disk` `trash` `restore` `emptytrash` `link` `unlink` `lspci` `lsusb` `reboot` `poweroff` など。パイプが使えます。
+- **標準プログラム**: `wc` `head` `tail` `grep` `sort` `more` `cp`。
+- MikanOS 由来のアプリ: `tedit` `paint` `gview`(画像ビューア) `blocks` `cube` `stars` `eye` `mandel` `timer` など。
