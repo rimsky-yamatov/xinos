@@ -44,3 +44,9 @@ for Z in "$DIST/xinos-$VERSION-install.img.zip" "$DIST/xinos-$VERSION-disk.img.z
   zip -q -9 -j "$Z" $LICENSE_FILES
 done
 echo "  xinos-$VERSION-licenses.zip"
+
+# --- チェックサム ---
+(cd "$DIST" && sha256sum xinos-"$VERSION"* > SHA256SUMS)
+echo "  SHA256SUMS"
+echo
+ls -l "$DIST"
