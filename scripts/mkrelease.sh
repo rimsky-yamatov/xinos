@@ -28,3 +28,11 @@ XINOS_INSTALL_IMG="$INSTALL_IMG" "$ROOT/scripts/mkinstall.sh" "${XINOS_DATA_MIB:
 zip -q -9 -j "$DIST/xinos-$VERSION-install.img.zip" "$INSTALL_IMG"
 rm -f "$INSTALL_IMG"
 echo "  xinos-$VERSION-install.img.zip"
+
+# --- QEMU用の永続ディスク (FAT32, ラベル XINOSDISK) ---
+DISK_IMG="build/xinos-$VERSION-disk.img"
+rm -f "$DISK_IMG"
+XINOS_DISK="$DISK_IMG" "$ROOT/scripts/mkdisk.sh" "${XINOS_DISK_MIB:-64}" > /dev/null
+zip -q -9 -j "$DIST/xinos-$VERSION-disk.img.zip" "$DISK_IMG"
+rm -f "$DISK_IMG"
+echo "  xinos-$VERSION-disk.img.zip"
