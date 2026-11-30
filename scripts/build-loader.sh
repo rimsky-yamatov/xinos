@@ -13,5 +13,10 @@ export PATH=$PWD/BaseTools/BinWrappers/PosixLike:$PATH
   mkdir -p MdePkg/Library/MipiSysTLib/mipisyst/library/include
 build -p MikanLoaderPkg/MikanLoaderPkg.dsc -b DEBUG -a X64 -t CLANGDWARF > /dev/null
 mkdir -p "$ROOT/build"
-cp Build/MikanLoaderX64/DEBUG_CLANGDWARF/X64/Loader.efi "$ROOT/build/Loader.efi"
+LOADER=Build/MikanLoaderX64/DEBUG_CLANGDWARF/X64/Loader.efi
+if [ ! -f "$LOADER" ]; then
+  echo "Loader.efi を作れませんでした(edk2のビルドエラーを確認してください)" >&2
+  exit 1
+fi
+cp "$LOADER" "$ROOT/build/Loader.efi"
 echo "built build/Loader.efi"
