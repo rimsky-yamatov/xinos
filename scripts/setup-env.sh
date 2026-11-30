@@ -1,6 +1,17 @@
 #!/bin/sh -eu
 # XinOS のビルドに必要な外部環境を用意する。
 #   XINOS_ELF_DIR : MikanOS用 x86_64-elf (newlib / libc++ / freetype) の展開先 (既定 $HOME/osbook/x86_64-elf)
+# --- 必要なコマンドの確認 ---
+MISSING=""
+for CMD in clang ld.lld llvm-ar nasm mcopy xorriso sfdisk python3 iasl git curl make zip; do
+  command -v "$CMD" > /dev/null 2>&1 || MISSING="$MISSING $CMD"
+done
+if [ -n "$MISSING" ]; then
+  echo "足りないコマンド:$MISSING" >&2
+  echo "Debian/Ubuntu: sudo apt install clang lld llvm nasm mtools xorriso fdisk python3 acpica-tools uuid-dev build-essential git curl zip" >&2
+  exit 1
+fi
+
 ELF_DIR=${XINOS_ELF_DIR:-$HOME/osbook/x86_64-elf}
 ELF_URL=${XINOS_ELF_URL:-https://github.com/uchan-nos/mikanos-build/releases/download/v2.0/x86_64-elf.tar.gz}
 
