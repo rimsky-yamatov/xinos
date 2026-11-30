@@ -21,3 +21,10 @@ echo "XinOS $VERSION の配布物を $DIST/ に作ります"
 "$ROOT/scripts/mkiso.sh" > /dev/null
 cp build/xinos.iso "$DIST/xinos-$VERSION.iso"
 echo "  xinos-$VERSION.iso"
+
+# --- 実機/VM用インストールイメージ (GPT: ESP + XINOSDISK)。ほぼ空白なのでzipで大きく小さくなる ---
+INSTALL_IMG="build/xinos-$VERSION-install.img"
+XINOS_INSTALL_IMG="$INSTALL_IMG" "$ROOT/scripts/mkinstall.sh" "${XINOS_DATA_MIB:-192}" > /dev/null
+zip -q -9 -j "$DIST/xinos-$VERSION-install.img.zip" "$INSTALL_IMG"
+rm -f "$INSTALL_IMG"
+echo "  xinos-$VERSION-install.img.zip"
