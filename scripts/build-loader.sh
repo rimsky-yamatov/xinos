@@ -2,6 +2,10 @@
 # MikanLoaderPkg (UEFIブートローダ) を edk2 でビルドし、Loader.efi を build/ に置く。
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 . "$ROOT/scripts/env.sh"
+if [ ! -f "$XINOS_EDK2/Conf/tools_def.txt" ]; then
+  echo "edk2 が未設定です ($XINOS_EDK2)。先に scripts/setup-env.sh を実行してください" >&2
+  exit 1
+fi
 cd "$XINOS_EDK2"
 export WORKSPACE=$PWD EDK_TOOLS_PATH=$PWD/BaseTools PACKAGES_PATH=$ROOT PYTHON_COMMAND=python3
 export PATH=$PWD/BaseTools/BinWrappers/PosixLike:$PATH
