@@ -51,3 +51,16 @@ sudo dd if=xinos-$VERSION-install.img of=/dev/<対象ディスク> bs=4M conv=fs
 キーボードとマウスは **xHCI(USB3)のUSB機器** のみ対応です。
 
 EOT
+# --- 変更点 (直前のタグからのコミット。タグが無ければ最近の50件) ---
+REF=$VERSION
+git rev-parse -q --verify "refs/tags/$VERSION" > /dev/null 2>&1 || REF=HEAD
+PREV=$(git describe --tags --abbrev=0 "$REF^" 2>/dev/null || true)
+if [ -n "$PREV" ]; then
+  echo "## $PREV からの変更"
+  echo
+  git log --no-merges --pretty='- %s' "$PREV..$REF"
+else
+  echo "## 最近の変更"
+  echo
+  git log --no-merges -n 50 --pretty='- %s' "$REF"
+fi
