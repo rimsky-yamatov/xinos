@@ -70,6 +70,24 @@ sudo dd if=build/xinos-install.img of=/dev/<対象ディスク> bs=4M conv=fsync
 - 制限: ストレージは NVMe・SATA(AHCI)・USBメモリのみ(SDカード、RAIDモードのSATA、4Kn のUSBメモリは未対応)。USBメモリは起動後に認識するため、起動時に最大約2.5秒待ちます。
   キーボード/マウスは **xHCI(USB3)のUSB機器** のみです。ノートPC内蔵のPS/2キーボードは動かないため、USBキーボードを使ってください
 
+## 配布物とリリース
+`scripts/mkrelease.sh [バージョン]` が、GitHubリリースに添付する配布物を `dist/` に作ります(事前に `build-loader.sh` と `build-os.sh` を実行)。
+
+| ファイル | 内容 |
+| --- | --- |
+| `xinos-<版>.iso` | 起動用ISO(UEFI、永続化なしのRAMモード) |
+| `xinos-<版>-install.img.zip` | GPT付きインストールイメージ(EFI 80MiB + `XINOSDISK` 192MiB)。展開して `dd` でディスクへ書く |
+| `xinos-<版>-disk.img.zip` | QEMU用の永続ディスク(FAT32、`XINOSDISK`、64MiB) |
+| `xinos-<版>-licenses.zip` | LICENSE / NOTICE / IPAフォントのライセンス(各イメージのzipにも同梱) |
+| `SHA256SUMS` | チェックサム |
+
+- `scripts/smoke-test.py iso|disk <イメージ>` で、QEMUのヘッドレス起動と画面の描画を確認できます(要 `qemu-system-x86` `ovmf`)
+- **GitHub Actions**(`.github/workflows/release.yml`): `v*` のタグを push すると、ビルド・起動確認のうえ、GitHubリリースを作って配布物を添付します(`v0.2.0-rc1` のようにハイフンを含む名前はプレリリース)。手動実行(workflow_dispatch)では、リリースは作らず配布物をワークフローの成果物として保存します
+```sh
+git tag v0.1.0 && git push origin v0.1.0
+```
+- 機能の一覧は [docs/features.md](docs/features.md) を参照してください
+
 ## 起動画面
 黒背景に金色の大きな「XinOS」と、Windows XP 風の進捗バー(青いブロックが流れる)を、約5秒表示します(`kernel/splash.cpp`)。
 
