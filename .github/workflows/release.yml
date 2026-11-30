@@ -34,3 +34,15 @@ jobs:
 
       - name: ビルド環境を用意する
         run: scripts/setup-env.sh
+
+      - name: ローダ・カーネル・アプリをビルドする
+        run: |
+          scripts/build-loader.sh
+          scripts/build-os.sh
+
+      - name: 配布物を作る
+        run: |
+          VERSION=${GITHUB_REF_NAME}
+          [ "$GITHUB_REF_TYPE" = tag ] || VERSION=$(git describe --tags --always)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          scripts/mkrelease.sh "$VERSION"
