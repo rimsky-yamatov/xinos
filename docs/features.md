@@ -37,3 +37,18 @@ MikanOS をベースにした x86-64 UEFI OS の、現時点の機能の一覧�
 - **ターミナル**(XinTerm)とシェル: `help` `ver` `uname` `uptime` `echo` `clear` `ls` `cat` `date` `memstat` `cd` `pwd` `mkdir` `rmdir` `rm` `touch` `mv` `sync` `disk` `trash` `restore` `emptytrash` `link` `unlink` `lspci` `lsusb` `reboot` `poweroff` など。パイプが使えます。
 - **標準プログラム**: `wc` `head` `tail` `grep` `sort` `more` `cp`。
 - MikanOS 由来のアプリ: `tedit` `paint` `gview`(画像ビューア) `blocks` `cube` `stars` `eye` `mandel` `timer` など。
+
+## プログラミング言語
+- **`xasm`**: 簡易アセンブリ言語とVM。レジスタ `a b c d`、算術・比較・分岐・`push`/`pop`/`call`/`ret`・メモリ参照・入出力の命令を持ちます(`apps/xasm/xvm.hpp`)。
+- **`xhl`**: xasm へコンパイルして実行する簡易高水準言語(`.xh`)。`var`、`if`/`else`、`while`、引数なしの `func`、整数と文字リテラル、C風の `printf`(`%d` `%c` `%s` `%%`)と `scanf`(`%d` `%c`、EOF は `-1`)。`-S` で生成コードだけ表示します。
+- サンプルは `/samples` にあります(`hello.xh` `demo.xh` `primes.xh` `input.xh` `hello.xa`)。
+
+## 配布とビルド
+- `scripts/mkiso.sh`(ISO)、`mkinstall.sh`(GPT付きインストールイメージ)、`mkdisk.sh`(QEMU用の永続ディスク)で作れます。
+- `scripts/mkrelease.sh` が配布物をまとめ、`v*` タグの push で GitHub Actions がリリースに添付します。
+- `scripts/smoke-test.py` で、QEMU のヘッドレス起動と画面の描画を確認できます。
+
+## 制限
+- ストレージは NVMe・SATA(AHCI)・USBメモリのみ(SDカード、RAIDモードのSATA、4Kn のUSBメモリは未対応)。
+- 永続ボリュームは最大 256MiB。ファイル名は 8.3 形式。エディタの入力は ASCII のみ。
+- ローダは署名されていないため、実機では Secure Boot を無効にする必要があります。
