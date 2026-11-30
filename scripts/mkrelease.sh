@@ -15,3 +15,8 @@ done
 rm -rf "$DIST"
 mkdir -p "$DIST"
 echo "XinOS $VERSION の配布物を $DIST/ に作ります"
+
+# --- ISO (UEFI起動。永続化なしのRAMモード) ---
+"$ROOT/scripts/mkiso.sh" > /dev/null
+cp build/xinos.iso "$DIST/xinos-$VERSION.iso"
+echo "  xinos-$VERSION.iso"
