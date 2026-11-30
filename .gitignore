@@ -12,3 +12,4 @@ build/
 /apps/tail/tail
 /apps/filer/filer
 /apps/edit/edit
+dist/
