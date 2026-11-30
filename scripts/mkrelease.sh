@@ -1,0 +1,17 @@
+#!/bin/sh -eu
+# GitHubリリースに添付する配布物を dist/ に作る。
+# 使い方: scripts/mkrelease.sh [バージョン(既定: git describe)]
+# 事前に build-loader.sh と build-os.sh を実行しておくこと。
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+cd "$ROOT"
+
+VERSION=${1:-$(git describe --tags --always --dirty 2>/dev/null || echo dev)}
+DIST=${XINOS_DIST:-dist}
+
+for F in build/Loader.efi kernel/kernel.elf; do
+  [ -f "$F" ] || { echo "$F がありません。先に build-loader.sh / build-os.sh を実行してください" >&2; exit 1; }
+done
+
+rm -rf "$DIST"
+mkdir -p "$DIST"
+echo "XinOS $VERSION の配布物を $DIST/ に作ります"
