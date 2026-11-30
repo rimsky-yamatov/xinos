@@ -36,3 +36,11 @@ XINOS_DISK="$DISK_IMG" "$ROOT/scripts/mkdisk.sh" "${XINOS_DISK_MIB:-64}" > /dev/
 zip -q -9 -j "$DIST/xinos-$VERSION-disk.img.zip" "$DISK_IMG"
 rm -f "$DISK_IMG"
 echo "  xinos-$VERSION-disk.img.zip"
+
+# --- ライセンス文書 (Apache-2.0 / IPAフォント)。ISOには入らないので単体のzipにし、各イメージのzipにも同梱する ---
+LICENSE_FILES="LICENSE NOTICE IPA_Font_License_Agreement_v1.0.txt"
+zip -q -9 -j "$DIST/xinos-$VERSION-licenses.zip" $LICENSE_FILES
+for Z in "$DIST/xinos-$VERSION-install.img.zip" "$DIST/xinos-$VERSION-disk.img.zip"; do
+  zip -q -9 -j "$Z" $LICENSE_FILES
+done
+echo "  xinos-$VERSION-licenses.zip"
