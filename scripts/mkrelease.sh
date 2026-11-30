@@ -6,6 +6,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 
 VERSION=${1:-$(git describe --tags --always --dirty 2>/dev/null || echo dev)}
+VERSION=$(printf '%s' "$VERSION" | tr '/ ' '--')   # ファイル名に使えるようにする
 DIST=${XINOS_DIST:-dist}
 
 for F in build/Loader.efi kernel/kernel.elf; do
