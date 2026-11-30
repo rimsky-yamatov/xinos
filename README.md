@@ -137,4 +137,5 @@ git tag v0.1.0 && git push origin v0.1.0
 QEMU上で自動操作して mp4 に録画します(要 `ffmpeg`、事前に `scripts/mkiso.sh`)。メニュー番号は 0=Terminal 1=Editor 2=Paint 3=Viewer 4=Blocks 5=Cube(既定) 6=Eye 7=Stars。
 
 ## 今後の予定
-- テキストエディタの強化、ウィンドウ付きファイルマネージャ
+- 実機(x64 UEFI)での動作確認
+- エディタでの日本語入力
