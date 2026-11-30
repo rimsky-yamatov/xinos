@@ -1,0 +1,19 @@
+name: release
+
+# v* のタグを push すると、ビルドして配布物(ISO・インストールイメージ・ディスクイメージ)をGitHubリリースに添付する。
+# 手動実行(workflow_dispatch)では、リリースは作らずに配布物をワークフローの成果物として保存する。
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # git describe とリリースノートのためにタグと履歴が必要
