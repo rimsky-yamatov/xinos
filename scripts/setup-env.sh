@@ -15,3 +15,21 @@ else
   rm -rf "$TMP"
   echo "x86_64-elf: $ELF_DIR"
 fi
+
+# --- edk2 (UEFIローダのビルドに使う) ---
+#   XINOS_EDK2     : edk2 のチェックアウト先 (既定 $HOME/edk2)
+#   XINOS_EDK2_TAG : 取得するタグ (既定 edk2-stable202511。動作確認済み)
+EDK2=${XINOS_EDK2:-$HOME/edk2}
+EDK2_TAG=${XINOS_EDK2_TAG:-edk2-stable202511}
+
+if [ -d "$EDK2/MdePkg" ]; then
+  echo "edk2: $EDK2 (取得済み)"
+else
+  echo "edk2 ($EDK2_TAG) を取得します"
+  git clone -q --depth 1 --branch "$EDK2_TAG" https://github.com/tianocore/edk2.git "$EDK2"
+  # BaseTools のビルドに必要な brotli だけをサブモジュールから取得する
+  git -C "$EDK2" submodule update --init --depth 1 \
+    BaseTools/Source/C/BrotliCompress/brotli \
+    MdeModulePkg/Library/BrotliCustomDecompressLib/brotli
+  echo "edk2: $EDK2"
+fi
