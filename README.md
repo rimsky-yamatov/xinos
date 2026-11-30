@@ -17,17 +17,20 @@ MikanOS (https://github.com/uchan-nos/mikanos) を元にしています。ライ
 
 ## ビルド
 
-必要なもの: `clang` `lld` `nasm` `mtools` `xorriso` `fdisk`(sfdisk) `python3` `build-essential` `uuid-dev` `acpica-tools`
+必要なもの: `clang` `lld` `llvm`(llvm-ar) `nasm` `mtools` `xorriso` `fdisk`(sfdisk) `python3` `build-essential` `uuid-dev` `acpica-tools` `zip`
 (起動確認には `qemu-system-x86` と `ovmf`)
 
-1. MikanOS用のx86_64-elf環境(newlib / libc++ / freetype)を展開する
-   (https://github.com/uchan-nos/mikanos-build の `x86_64-elf.tar.gz`)
-2. edk2 を取得し、`make -C BaseTools` でBaseToolsをビルドする
-3. 環境変数を設定してビルドする
+```sh
+sudo apt install clang lld llvm nasm mtools xorriso fdisk python3 build-essential uuid-dev acpica-tools zip qemu-system-x86 ovmf
+scripts/setup-env.sh   # MikanOS用x86_64-elf環境と edk2(edk2-stable202511)を取得して用意する(取得済みなら何もしない)
+```
+手作業で用意する場合: x86_64-elf は https://github.com/uchan-nos/mikanos-build/releases/download/v2.0/x86_64-elf.tar.gz を展開し、
+edk2 は `edk2-stable202511` を取得して、`Conf` に `BaseTools/Conf/*.template` を(`tools_def.txt` `build_rule.txt` `target.txt` として)コピーし、`make -C BaseTools` します。
+(`edk2-stable202208` ではローダがビルドできません)
 
 ```sh
-export XINOS_ELF_DIR=$HOME/osbook/x86_64-elf   # 手順1の展開先
-export XINOS_EDK2=$HOME/edk2                   # 手順2のedk2
+export XINOS_ELF_DIR=$HOME/osbook/x86_64-elf   # setup-env.sh の既定の場所
+export XINOS_EDK2=$HOME/edk2                   # 同上
 scripts/build-loader.sh   # build/Loader.efi
 scripts/build-os.sh       # kernel/kernel.elf と apps/*
 scripts/mkiso.sh          # build/xinos.iso
